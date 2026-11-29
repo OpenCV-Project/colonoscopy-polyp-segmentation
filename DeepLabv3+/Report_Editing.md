@@ -118,9 +118,13 @@ Kvasir-SEG에서 학습·확정한 세 방법을 외부 공개 데이터셋인 C
 
 | 방법 | Kvasir-SEG Test IoU | Kvasir-SEG Test Dice | CVC-ClinicDB IoU | CVC-ClinicDB Dice |
 | :--- | :---: | :---: | :---: | :---: |
-| 고전 기법 (개선: `value_weight=1.0`) | 0.2680 | 0.3862 | | |
-| U-Net (ResNet-34) | | | | |
-| DeepLabv3+ (ResNet-34, BCE+Dice) | 0.8262 | 0.8937 | | |
+| 고전 기법 (개선: `value_weight=1.0`) | 0.2680 | 0.3862 | 0.2110 | 0.3072 |
+| U-Net (ResNet-34) | 0.8317 | 0.8944 | 0.7208 | 0.8029 |
+| DeepLabv3+ (ResNet-34, BCE+Dice) | 0.8262 | 0.8937 | 0.7187 | 0.8047 |
+
+- **데이터**: CVC-ClinicDB 전체 612장(384×288, PNG, Hugging Face 사본 `berkaytrhn/cvc-clinicdb`). 학습·튜닝에는 쓰지 않았다.
+- **조건**: 파라미터와 임계값(고전 기법 `best_params.json`, U-Net 0.5, DeepLabv3+ 0.4)을 Kvasir-SEG에서 확정한 값 그대로 쓰고, 전처리는 `dataset.py`와 같게 256×256으로 맞췄다. 재학습·재튜닝은 하지 않았다. (`analysis/evaluate_cvc.py`, 결과 `analysis/outputs/cvc_summary.json`, U-Net의 Kvasir 수치는 같은 런타임 실행 결과 `analysis/outputs/timing_same_device.json`)
+- **결과**: 처음 보는 병원 영상에서 세 방법 모두 Dice가 떨어졌다. 두 딥러닝 모델은 약 0.09(상대 약 10%), 고전 기법은 약 0.08(상대 약 20%) 낮아졌으며, 딥러닝이 여전히 고전 기법보다 크게 앞섰다. 고전 기법의 개선(`V` 비중 추가) 효과는 CVC-ClinicDB에서 거의 사라졌다(개선 전 0.3058 → 개선 후 0.3072).
 
 ---
 

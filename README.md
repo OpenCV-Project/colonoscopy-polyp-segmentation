@@ -125,6 +125,7 @@ python -m analysis.compare_methods \
 - 검증 세트: 방법별 사진별 점수(`val_per_image_scores.csv`)와 고전 기법의 실패 유형·용종 크기별 평균 Dice(`failure_summary.json`)를 저장합니다. 실패 분석은 검증 세트로만 합니다.
 - 테스트 세트: 같은 기기에서 방법별 IoU·Dice·이미지당 처리 시간(`timing_same_device.json`)을 저장합니다. 고전 기법은 CPU, 딥러닝 모델은 GPU에서 측정합니다.
 - 임계값은 U-Net 0.5, DeepLabv3+는 `DeepLabv3+/outputs/improved_bce_dice/test_summary.json`의 값(0.4)을 그대로 씁니다. 결과는 `analysis/outputs/`에 저장됩니다.
+- CVC-ClinicDB 외부 평가: `Original/`, `Ground Truth/` 폴더가 있는 CVC-ClinicDB(612장)에 같은 방법을 재학습·재튜닝 없이 적용합니다. `python -m analysis.evaluate_cvc --cvc-root "/경로/CVC-ClinicDB" --unet-ckpt ... --deeplab-ckpt ...` → `analysis/outputs/cvc_summary.json`
 
 ---
 
