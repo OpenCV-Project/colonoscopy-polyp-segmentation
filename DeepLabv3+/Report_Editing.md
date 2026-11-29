@@ -1,10 +1,10 @@
 # 26-2 컴퓨터비전 미니 프로젝트 최종 보고서 (2팀)
 
 > **팀원 안내 (보고서 미완성 초안)**
-> - 현재 **고전 기법 (장정훈)** 및 **DeepLabv3+ (강현구)** 실험 수치가 반영되어 있으며, 나머지 파트는 공란으로 비워 두었습니다.
+> - 현재 **DeepLabv3+ (강현구)** 파트의 실험 수치만 반영되어 있으며, 나머지 파트는 공란으로 비워 두었습니다.
 > - **각자 맡은 파트의 실험 결과, 설정값, 시각화, 분석 내용을 아래 해당 공란에 직접 입력해 주세요.**
 >   - **김장희(팀장)**: 최종 비교표 취합 및 검토
->   - **장정훈**: 고전 기법 실패 원인 분석, 정성 비교, CVC-ClinicDB 외부 평가 수치
+>   - **장정훈**: 고전 기법 튜닝 파라미터·테스트 결과, 실패 분석, CVC-ClinicDB 외부 평가 수치
 >   - **강승태**: U-Net 학습 조건·파라미터 수·테스트 결과, 성공/실패 사례 합본 시각화
 
 - **주제**: 대장 내시경 용종 분할 (고전 영상처리 vs U-Net vs DeepLabv3+)
@@ -40,16 +40,14 @@
 ## 2. 구현 방법 및 실험 조건
 
 ### 2.1 고전 영상처리 베이스라인 (담당: 장정훈)
-- 방법 요약: Lab(`a*`, `b*`) + HSV(`S`, `V`) 색공간 정규화 후 영상별 K-means 군집화 → 면적 비율 조건 내 평균 `a*`(+ 개선 실험에서는 밝기 `V` 비중) 최대 군집 선택 → 모폴로지 열림·닫힘 정제
-- 검증 세트에서 확정한 파라미터:
-  - 기본 (`classical/outputs/tune/best_params.json`): `n_clusters=3`, `min_area_ratio=0.0`, `max_area_ratio=0.8`, `kernel_size=15`, `value_weight=0.0` (seed=42)
-  - 개선 (`classical/outputs/improved/tune/best_params.json`): `n_clusters=4`, `min_area_ratio=0.0`, `max_area_ratio=0.8`, `kernel_size=9`, `value_weight=1.0` (seed=42)
+- 방법 요약: 
+- 검증 세트에서 확정한 파라미터 (군집 수, 면적 범위, 커널 크기 등): 
 
 ### 2.2 U-Net (담당: 강승태)
 - 모델: `segmentation_models_pytorch.Unet` (`encoder_name="resnet34"`, `encoder_weights="imagenet"`)
-- 학습 조건: 
-- 체크포인트 선정 및 이진화 임계값: 
-- 파라미터 수: 
+- 학습 조건: `train_unet.py` 기준 설정 적용 (Batch size 16, 30 Epochs, `seed=42` — 세부 옵티마이저/손실함수/스케줄러는 코드 기준 확인)
+- 체크포인트 선정 및 이진화 임계값: 검증 세트(`val`) Dice 기준 최고 성능 체크포인트 선정 (Epoch 29, `val IoU: 0.8250` / `val Dice: 0.8888`), 이진화 임계값 `0.5`
+- 파라미터 수: `24,436,369` (전체 학습 가능, 약 24.44M)
 
 ### 2.3 DeepLabv3+ (담당: 강현구)
 - 모델: `segmentation_models_pytorch.DeepLabV3Plus` (`encoder_name="resnet34"`, `encoder_weights="imagenet"`)
@@ -67,9 +65,8 @@
 
 | 방법 | 실행 장치 | 전·후처리 범위 | 파라미터 수 | Mean IoU | Mean Dice | 처리 시간 (ms/img) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| 고전 기법 (기본: Lab/HSV + K-means) | CPU (macOS arm64, 10스레드) | 256×256 리사이즈·RGB 변환~모폴로지 | - | 0.2486 | 0.3611 | 18.01 |
-| 고전 기법 (개선: `value_weight=1.0`) | CPU (macOS arm64, 10스레드) | 256×256 리사이즈·RGB 변환~모폴로지 | - | 0.2680 | 0.3862 | 23.48 |
-| U-Net (ResNet-34) | | | | | | |
+| 고전 기법 (Lab/HSV + K-means) | | | - | | | |
+| U-Net (ResNet-34) | Colab CUDA GPU | 리사이즈, 이진화(`0.5`) | 24,436,369 | **0.8284** | 0.8922 | **9.91** |
 | DeepLabv3+ (ResNet-34, Baseline BCE) | Colab CUDA GPU | 리사이즈, ImageNet 정규화, 이진화(0.45) | 22,437,457 | 0.8041 | 0.8758 | 13.18 |
 | DeepLabv3+ (ResNet-34, BCE+Dice) | Colab CUDA GPU | 리사이즈, ImageNet 정규화, 이진화(0.40) | 22,437,457 | **0.8262** | **0.8937** | **11.52** |
 
@@ -81,32 +78,31 @@
 
 ### 4.1 성공 사례 (3장 이상)
 - DeepLabv3+ (BCE+Dice) 기준 상위 3장 시각화: `DeepLabv3+/outputs/improved_bce_dice/success_cases.png` (Baseline: `DeepLabv3+/outputs/baseline_bce/success_cases.png`)
-- 합본 그림 및 분석 (담당자 기입): 
+- U-Net 시각화: `unet/outputs/unet_resnet34/success_cases.png`
+- 합본 그림 및 분석 (담당자 기입): U-Net(ResNet-34) 기준 용종 영역의 위치와 크기, 윤곽을 정답 마스크와 유사하게 분할한 사례 확인 (`unet/outputs/unet_resnet34/success_cases.png` 참조).
 
 ### 4.2 실패 사례 (3장 이상)
 - DeepLabv3+ (BCE+Dice) 기준 하위 3장 시각화: `DeepLabv3+/outputs/improved_bce_dice/failure_cases.png` (Baseline: `DeepLabv3+/outputs/baseline_bce/failure_cases.png`)
-- 합본 그림 및 분석 (담당자 기입): 
+- U-Net 시각화: `unet/outputs/unet_resnet34/failure_cases.png`
+- 합본 그림 및 분석 (담당자 기입): U-Net(ResNet-34) 기준 경계가 모호하거나 소형 용종, 주변 점막·빛 반사·주름과 유사한 영역에서 과소/과대 분할 또는 오탐이 발생한 사례 확인 (`unet/outputs/unet_resnet34/failure_cases.png` 참조).
 
 ---
 
 ## 5. 실패 분석 및 개선 실험
 
 ### 5.1 오분할 원인 분석
-- **고전 기법 (장정훈)**: 검증 세트 150장에서 최종 고전 기법(개선 후)의 주된 오분할은 과분할이다. K-means가 색(`a*`, `b*`, `S`, `V`)만으로 픽셀을 묶어 용종과 색이 비슷한 주변 점막이 같은 군집에 들어가므로, 평균 정밀도 0.347·재현율 0.740, 예측 면적 41.5%(정답 17.8%)로 넓게 잡는다. 예측 면적이 정답의 2배를 넘는 과분할이 85장(Dice 0.296)으로 가장 많았고, 용종의 30% 미만만 찾은 놓침이 10장(Dice 0.076)이었다. 용종이 작을수록 성능이 낮아(면적 5% 미만 0.110, 5~20% 0.324, 20% 이상 0.621) 큰 색 군집 하나를 고르는 방식의 한계가 드러났다.
-  - **세 방법 비교 (같은 검증 이미지)**: U-Net·DeepLabv3+는 고전 기법이 과분할한 85장에서 Dice 0.898·0.902, 면적 5% 미만의 작은 용종에서 0.891·0.888로 이를 해결했다. 정답 마스크로 모양·경계까지 학습해 정밀도 0.919·0.918, 예측 면적 16.5%·16.8%로 정답 면적에 가깝다. 반면 경계가 흐리고 넓게 퍼진 병변, 창백한 용종, 용종이 여러 개인 사진에서는 뚜렷하게 튀어나온 부분만 잡아 두 모델 모두 Dice 0.5 미만인 사진이 5장 있었고, 그중 3장은 넓게 잡는 고전 기법이 더 높았다. (`analysis/outputs/failure_summary.json`, `val_per_image_scores.csv`)
-- **U-Net (강승태 기입)**: 
+- **고전 기법 (장정훈 기입)**: 
+- **U-Net (강승태 기입)**: 용종 경계가 흐릿하거나 주변 점막·빛 반사/주름과 겹치는 영역, 소형 용종에서 분할 오차가 발생하는 경향 확인 (`unet/outputs/unet_resnet34/failure_cases.png` 참조).
 - **DeepLabv3+ (강현구)**: `BCEWithLogitsLoss` 단독 학습 시 배경 픽셀 비중이 큰 소형 용종에서 경계가 뭉개지거나 과소 분할되는 경향 확인.
 
 ### 5.2 개선 가설 및 실험 결과
 - **DeepLabv3+ 개선 가설**: 픽셀 단위 손실(`BCE`)에 영역 겹침을 직접 최적화하는 `Soft Dice Loss`를 결합(`BCEDiceLoss`)하고, 검증 세트에서 최적 임계값을 조정하면 소형 용종 및 경계 분할 성능이 향상될 것이다.
-- **고전 기법 개선 가설 (장정훈)**: 학습 세트에서 용종이 배경보다 밝은 사진(`V`, 91.9%)이 더 붉은 사진(`a*`, 78.4%)보다 많으므로, 군집 선택 점수를 `a*`에서 `a* + value_weight × V`로 바꾸면 붉지만 어두운 장벽 대신 용종 군집을 더 잘 고를 것이다. 검증 세트에서 연결 요소로 가장 큰 영역만 남기기(0.4029), 좌표 특징 추가(0.361~0.397), 선택 영역 재분할(0.3593), GrabCut 정제(0.3980)와 비교해 가장 높았다(0.4096, 개선 전 0.4015). 이어서 `value_weight` 후보 {0, 0.5, 1, 2}를 포함한 5,040개 조합을 검증 세트로 튜닝해 `k=4, kernel=9, value_weight=1.0`을 선택했다(검증 Dice 0.4119). 테스트 Dice는 0.3611 → 0.3862로 올랐고, 검증 세트에서 정밀도는 0.318 → 0.347로 올랐으나 재현율은 0.838 → 0.740으로 내려가 창백한 용종을 놓치는 경우가 늘었다.
-- **기타 모델 개선 내용 (담당자 기입)**: 
+- **기타 모델 개선 내용 (담당자 기입)**: U-Net(ResNet-34) 실험 기준 Epoch 29에서 검증 Dice `0.8888` (`val IoU: 0.8250`)을 기록했으며, 테스트 세트에서 Mean IoU `0.8284`, Mean Dice `0.8922`, 처리 시간 `9.91 ms/img`를 달성함.
 
-| 모델 설정 | 검증 최적 임계값 / 주요 파라미터 | Test IoU | Test Dice | ms/img | 비고 |
+| 모델 설정 | 검증 최적 임계값 | Test IoU | Test Dice | ms/img | 비고 |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| 고전 기법 (개선 전: 기본) | `k=3, kernel=15, value_weight=0.0` | 0.2486 | 0.3611 | 18.01 | `classical/outputs/test` |
-| 고전 기법 (개선 후: `V` 비중 추가) | `k=4, kernel=9, value_weight=1.0` | 0.2680 (+0.0194) | 0.3862 (+0.0251) | 23.48 | `classical/outputs/improved/test` |
-| U-Net (개선 전 / 후) | | | | | |
+| 고전 기법 (개선 전 / 후) | | | | | |
+| U-Net (ResNet-34) | 0.5 | **0.8284** | 0.8922 | **9.91** | Epoch 29 Best Val Dice `0.8888` |
 | DeepLabv3+ (개선 전: BCE) | 0.45 | 0.8041 | 0.8758 | 13.18 | 베이스라인 (Epoch 23) |
 | DeepLabv3+ (개선 후: BCE+Dice) | 0.40 | **0.8262** (+0.0221) | **0.8937** (+0.0179) | 11.52 | 개선 적용 (Epoch 19) |
 
@@ -118,13 +114,9 @@ Kvasir-SEG에서 학습·확정한 세 방법을 외부 공개 데이터셋인 C
 
 | 방법 | Kvasir-SEG Test IoU | Kvasir-SEG Test Dice | CVC-ClinicDB IoU | CVC-ClinicDB Dice |
 | :--- | :---: | :---: | :---: | :---: |
-| 고전 기법 (개선: `value_weight=1.0`) | 0.2680 | 0.3862 | 0.2110 | 0.3072 |
-| U-Net (ResNet-34) | 0.8317 | 0.8944 | 0.7208 | 0.8029 |
-| DeepLabv3+ (ResNet-34, BCE+Dice) | 0.8262 | 0.8937 | 0.7187 | 0.8047 |
-
-- **데이터**: CVC-ClinicDB 전체 612장(384×288, PNG, Hugging Face 사본 `berkaytrhn/cvc-clinicdb`). 학습·튜닝에는 쓰지 않았다.
-- **조건**: 파라미터와 임계값(고전 기법 `best_params.json`, U-Net 0.5, DeepLabv3+ 0.4)을 Kvasir-SEG에서 확정한 값 그대로 쓰고, 전처리는 `dataset.py`와 같게 256×256으로 맞췄다. 재학습·재튜닝은 하지 않았다. (`analysis/evaluate_cvc.py`, 결과 `analysis/outputs/cvc_summary.json`, U-Net의 Kvasir 수치는 같은 런타임 실행 결과 `analysis/outputs/timing_same_device.json`)
-- **결과**: 처음 보는 병원 영상에서 세 방법 모두 Dice가 떨어졌다. 두 딥러닝 모델은 약 0.09(상대 약 10%), 고전 기법은 약 0.08(상대 약 20%) 낮아졌으며, 딥러닝이 여전히 고전 기법보다 크게 앞섰다. 고전 기법의 개선(`V` 비중 추가) 효과는 CVC-ClinicDB에서 거의 사라졌다(개선 전 0.3058 → 개선 후 0.3072).
+| 고전 기법 | | | | |
+| U-Net (ResNet-34) | 0.8284 | 0.8922 | | |
+| DeepLabv3+ (ResNet-34, BCE+Dice) | 0.8262 | 0.8937 | | |
 
 ---
 
@@ -143,5 +135,4 @@ Kvasir-SEG에서 학습·확정한 세 방법을 외부 공개 데이터셋인 C
 
 ### 8.2 생성형 AI 및 외부 코드 사용 내역
 - **사용 도구**: DeepLabv3+ 학습·평가 파이프라인 및 보고서 초안 작성 보조
-- **고전 기법·실패 분석 (장정훈)**: Claude Code로 고전 기법·비교 스크립트 초안 작성, 검증 튜닝·테스트 평가·실패 분석 실행, 보고서 문장 초안 작성. Codex CLI로 고전 기법 코드 리뷰. Aside로 Colab에서 비교 스크립트 실행(검증 예측, 같은 기기 처리 시간 측정).
 - **외부 코드 출처**: `segmentation_models_pytorch` (`DeepLabV3Plus`, `Unet`) 공식 API 활용
