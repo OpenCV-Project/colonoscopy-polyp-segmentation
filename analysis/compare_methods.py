@@ -50,6 +50,8 @@ def parse_args():
     parser.add_argument("--deeplab-ckpt", required=True, help="DeepLabv3+ 개선 모델 가중치(.pth)")
     parser.add_argument("--output-dir", default="analysis/outputs")
     parser.add_argument("--warmup", type=int, default=5, help="시간 측정 전 예열 횟수")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--timing-name", default="timing_same_device.json")
     return parser.parse_args()
 
 
@@ -160,7 +162,7 @@ def measure_test(dataset, methods, warmup):
 
 def main():
     args = parse_args()
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else torch.device(args.device)
     methods, deeplab_threshold = build_methods(args, device)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -190,7 +192,7 @@ def main():
             "opencv": cv.__version__,
         },
     }
-    (output_dir / "timing_same_device.json").write_text(
+    (output_dir / args.timing_name).write_text(
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(json.dumps(results["methods"], indent=2))
