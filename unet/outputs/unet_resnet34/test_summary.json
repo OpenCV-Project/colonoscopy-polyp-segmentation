@@ -7,7 +7,7 @@
   "epochs": 30,
   "best_epoch": 16,
   "best_val_dice": 0.880915708283268,
-  "test_mean_iou": 0.8308779733755123,
-  "test_mean_dice": 0.8937163808218711,
+  "test_mean_iou": 0.8316794058421896,
+  "test_mean_dice": 0.8944054584005765,
   "num_test_images": 150
 }
