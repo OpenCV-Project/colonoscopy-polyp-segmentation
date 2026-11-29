@@ -1,0 +1,44 @@
+{
+  "methods": {
+    "classical_before": {
+      "mean_iou": 0.24859480064101205,
+      "mean_dice": 0.36108839698844747,
+      "mean_ms_per_image": 63.029913686666674,
+      "device": "cpu"
+    },
+    "classical_after": {
+      "mean_iou": 0.2679686345712853,
+      "mean_dice": 0.38615474422483087,
+      "mean_ms_per_image": 106.57781079333334,
+      "device": "cpu"
+    },
+    "unet": {
+      "mean_iou": 0.8316794058421896,
+      "mean_dice": 0.8944054584005765,
+      "mean_ms_per_image": 14.73780236,
+      "device": "cuda"
+    },
+    "deeplab": {
+      "mean_iou": 0.8261687256070942,
+      "mean_dice": 0.8936682211350897,
+      "mean_ms_per_image": 9.88848076,
+      "device": "cuda"
+    }
+  },
+  "settings": {
+    "timed_pipeline": "원본 BGR → 256×256 리사이즈·RGB 변환 → 예측 → 0/1 마스크 (디스크 읽기 제외)",
+    "warmup": 5,
+    "unet_threshold": 0.5,
+    "deeplab_threshold": 0.4,
+    "classical_params": {
+      "classical_before": "classical/outputs/tune/best_params.json",
+      "classical_after": "classical/outputs/improved/tune/best_params.json"
+    }
+  },
+  "runtime": {
+    "gpu": "Tesla T4",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.1+cu130",
+    "opencv": "4.14.0"
+  }
+}

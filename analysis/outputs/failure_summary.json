@@ -1,0 +1,55 @@
+{
+  "failure_type": {
+    "success": {
+      "num_images": 20,
+      "classical_before": 0.8048006112161291,
+      "classical_after": 0.8191036290601525,
+      "unet": 0.8861272518185774,
+      "deeplab": 0.8885157099466049
+    },
+    "other": {
+      "num_images": 35,
+      "classical_before": 0.5158113987521612,
+      "classical_after": 0.5579618482112259,
+      "unet": 0.8786845231077327,
+      "deeplab": 0.8726557392599883
+    },
+    "over_segmented": {
+      "num_images": 85,
+      "classical_before": 0.2879859518867585,
+      "classical_after": 0.2958079897493404,
+      "unet": 0.8983116046695264,
+      "deeplab": 0.9023589036174987
+    },
+    "missed": {
+      "num_images": 10,
+      "classical_before": 0.15753736087440492,
+      "classical_after": 0.07580445974979058,
+      "unet": 0.8115757051473803,
+      "deeplab": 0.8176851136420427
+    }
+  },
+  "polyp_size": {
+    "large_over_20pct": {
+      "num_images": 59,
+      "classical_before": 0.6176087245731351,
+      "classical_after": 0.6208295711400581,
+      "unet": 0.8568895015172213,
+      "deeplab": 0.8595482894603781
+    },
+    "small_under_5pct": {
+      "num_images": 20,
+      "classical_before": 0.11533552401777951,
+      "classical_after": 0.1099541580403206,
+      "unet": 0.8905838572325433,
+      "deeplab": 0.8876063152857085
+    },
+    "medium_5_to_20pct": {
+      "num_images": 71,
+      "classical_before": 0.30222486576896035,
+      "classical_after": 0.3237244103763093,
+      "unet": 0.9095857613994199,
+      "deeplab": 0.911621797648775
+    }
+  }
+}
