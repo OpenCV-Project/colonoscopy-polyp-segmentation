@@ -30,6 +30,18 @@ colonoscopy-polyp-segmentation/
 ├── metrics.py                 # 이미지별 IoU·Dice 및 산술 평균 계산
 ├── benchmark.py               # 예열 후 이미지당 평균 처리 시간(ms) 측정
 ├── train_unet.py              # U-Net (ResNet-34) 학습 및 평가 스크립트
+├── classical/
+│   ├── method.py              # 고전 기법 본체 (Lab·HSV 색 특징 + K-means + 모폴로지)
+│   ├── config.json            # 시드, K-means 설정, 검증 세트 탐색 범위
+│   ├── config_improved.json   # 개선 실험 설정 (밝기 비중 value_weight 탐색 추가)
+│   ├── config.py              # 설정 읽기(--config, --data-root)와 사용한 설정 저장
+│   ├── explore_train.py       # 학습 세트의 용종 색·면적 통계 (설계 근거)
+│   ├── tune.py                # 검증 세트 그리드 탐색 → best_params.json
+│   ├── evaluate_test.py       # best_params로 테스트 세트 평가, 처리 시간 측정
+│   └── outputs/               # 고전 기법 실험 결과(CSV, JSON)
+├── analysis/
+│   ├── compare_methods.py     # 세 방법 비교: 검증 세트 실패 분석, 같은 기기 처리 시간
+│   └── outputs/               # 비교 결과(CSV, JSON)
 └── DeepLabv3+/
     ├── config.py              # DeepLabv3+ 학습·평가 하이퍼파라미터 설정
     ├── model.py               # DeepLabv3+ 모델 생성, ImageNet 정규화, BCEDiceLoss
@@ -81,6 +93,39 @@ python DeepLabv3+/run_colab.py \
 ```bash
 python train_unet.py
 ```
+
+### 4.4 고전 기법 튜닝 및 평가
+저장소 루트에서 모듈로 실행합니다. 학습이 없으므로 로컬 CPU에서 동작하며, OpenCV와 NumPy만 사용합니다.
+
+```bash
+# (선택) 학습 세트의 용종 색·면적 통계 → classical/outputs/explore_train/
+python -m classical.explore_train --data-root "/경로/Kvasir-SEG"
+
+# 1) 검증 세트에서 파라미터 조합을 모두 평가해 best_params.json 저장 → classical/outputs/tune/
+python -m classical.tune --data-root "/경로/Kvasir-SEG"
+
+# 2) best_params.json으로 테스트 세트 평가와 처리 시간 측정 → classical/outputs/test/
+python -m classical.evaluate_test --data-root "/경로/Kvasir-SEG"
+```
+
+- 개선 실험(군집을 고를 때 a*에 밝기 V를 더함)은 같은 명령에 `--config classical/config_improved.json`을 붙여 실행하며, 결과는 `classical/outputs/improved/`에 저장됩니다.
+- 세 스크립트는 `classical/config.json`(`--config`로 변경 가능)을 함께 읽고, `--data-root`·`--output-dir`로 경로만 덮어씁니다. 실제로 쓴 설정은 결과 폴더의 `config_used.json`에 저장됩니다.
+- 다른 코드에서 쓰려면 `from classical.method import ClassicalParams, predict_mask`로 불러와, 256×256 RGB 이미지를 넣으면 0/1 `uint8` 마스크를 받습니다.
+
+### 4.5 세 방법 비교 (실패 분석, 같은 기기 처리 시간)
+고전 기법(개선 전·후), U-Net, DeepLabv3+를 같은 런타임에서 비교합니다. 학습된 가중치가 필요하며, 처리 시간을 같은 기기에서 재기 위해 GPU가 있는 Colab에서 실행합니다.
+
+```bash
+python -m analysis.compare_methods \
+  --data-root "/경로/Kvasir-SEG" \
+  --unet-ckpt "/경로/unet_resnet34_bce_dice_best.pth" \
+  --deeplab-ckpt "/경로/improved_bce_dice/best_model.pth"
+```
+
+- 검증 세트: 방법별 사진별 점수(`val_per_image_scores.csv`)와 고전 기법의 실패 유형·용종 크기별 평균 Dice(`failure_summary.json`)를 저장합니다. 실패 분석은 검증 세트로만 합니다.
+- 테스트 세트: 같은 기기에서 방법별 IoU·Dice·이미지당 처리 시간(`timing_same_device.json`)을 저장합니다. 고전 기법은 CPU, 딥러닝 모델은 GPU에서 측정합니다.
+- 임계값은 U-Net 0.5, DeepLabv3+는 `DeepLabv3+/outputs/improved_bce_dice/test_summary.json`의 값(0.4)을 그대로 씁니다. 결과는 `analysis/outputs/`에 저장됩니다.
+- CVC-ClinicDB 외부 평가: `Original/`, `Ground Truth/` 폴더가 있는 CVC-ClinicDB(612장)에 같은 방법을 재학습·재튜닝 없이 적용합니다. `python -m analysis.evaluate_cvc --cvc-root "/경로/CVC-ClinicDB" --unet-ckpt ... --deeplab-ckpt ...` → `analysis/outputs/cvc_summary.json`
 
 ---
 

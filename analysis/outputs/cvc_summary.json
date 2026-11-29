@@ -1,0 +1,22 @@
+{
+  "dataset": "CVC-ClinicDB",
+  "num_images": 612,
+  "methods": {
+    "classical_before": {
+      "mean_iou": 0.20762879692398659,
+      "mean_dice": 0.30584515779143767
+    },
+    "classical_after": {
+      "mean_iou": 0.21101906928158992,
+      "mean_dice": 0.3072478273685006
+    },
+    "unet": {
+      "mean_iou": 0.7208453101598757,
+      "mean_dice": 0.8029469471729627
+    },
+    "deeplab": {
+      "mean_iou": 0.7186591647483078,
+      "mean_dice": 0.8047330178698494
+    }
+  }
+}
