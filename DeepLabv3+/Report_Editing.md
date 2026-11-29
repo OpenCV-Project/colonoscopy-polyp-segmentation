@@ -35,6 +35,8 @@
   - 마스크: 밝기 128 기준 이진화(0/1), 256×256 리사이즈(`INTER_NEAREST`)
   - 학습 증강: 확률 0.5 좌우 반전, ±10° 회전
 
+이미지와 정답 마스크를 한 쌍으로 관리하고, 분할 결과를 splits.csv에 저장했다.
+세 방법은 이 목록을 공유해 같은 테스트 이미지 150장에서 평가했다.
 ---
 
 ## 2. 구현 방법 및 실험 조건
@@ -134,5 +136,7 @@ Kvasir-SEG에서 학습·확정한 세 방법을 외부 공개 데이터셋인 C
 - **segmentation_models_pytorch**: Iakubovskii, P. (2019), GitHub repository.
 
 ### 8.2 생성형 AI 및 외부 코드 사용 내역
+데이터 준비·공통 평가(김장희) 
+- 데이터 분할 스크립트, 공통 로더, IoU·Dice 계산 코드의 작성 보조·검증 보조에 사용(ChatGPT)
 - **사용 도구**: DeepLabv3+ 학습·평가 파이프라인 및 보고서 초안 작성 보조
 - **외부 코드 출처**: `segmentation_models_pytorch` (`DeepLabV3Plus`, `Unet`) 공식 API 활용
