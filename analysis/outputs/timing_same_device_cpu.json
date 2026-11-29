@@ -1,0 +1,14 @@
+{
+  "dataset": "Kvasir-SEG",
+  "split": "test",
+  "num_images": 150,
+  "device": "Colab CPU",
+  "warmup_runs": 5,
+  "batch_size": 1,
+  "source": "Recorded from the Colab benchmark output, rounded to two decimals.",
+  "methods": {
+    "classical_after": { "mean_ms_per_image": 109.25 },
+    "unet": { "mean_ms_per_image": 239.10 },
+    "deeplab": { "mean_ms_per_image": 215.63 }
+  }
+}
