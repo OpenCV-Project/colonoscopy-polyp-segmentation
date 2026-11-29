@@ -136,7 +136,12 @@ Kvasir-SEG에서 학습·확정한 세 방법을 외부 공개 데이터셋인 C
 - **segmentation_models_pytorch**: Iakubovskii, P. (2019), GitHub repository.
 
 ### 8.2 생성형 AI 및 외부 코드 사용 내역
-데이터 준비·공통 평가(김장희) 
+- **데이터 준비·공통 평가(김장희)**
 - 데이터 분할 스크립트, 공통 로더, IoU·Dice 계산 코드의 작성 보조·검증 보조에 사용(ChatGPT)
-- **사용 도구**: DeepLabv3+ 학습·평가 파이프라인 및 보고서 초안 작성 보조
-- **외부 코드 출처**: `segmentation_models_pytorch` (`DeepLabV3Plus`, `Unet`) 공식 API 활용
+- **DeepLabv3+ 구현·보고서 취합(강현구)**
+- 사용 도구: DeepLabv3+ 학습·평가 파이프라인 및 보고서 초안 작성 보조
+- 외부 코드 출처: `segmentation_models_pytorch` (`DeepLabV3Plus`, `Unet`) 공식 API 활용
+- **U-Net 구현·시각화(강승태)**
+- 내용 작성
+- **고전 기법·실패 분석·외부 평가(장정훈)**
+- 내용 작성
