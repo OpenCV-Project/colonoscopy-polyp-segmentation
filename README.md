@@ -29,7 +29,11 @@ colonoscopy-polyp-segmentation/
 ├── dataset.py                 # 256×256 리사이즈 및 RGB/이진 마스크 로더
 ├── metrics.py                 # 이미지별 IoU·Dice 및 산술 평균 계산
 ├── benchmark.py               # 예열 후 이미지당 평균 처리 시간(ms) 측정
-├── train_unet.py              # U-Net (ResNet-34) 학습 및 평가 스크립트
+├── unet/
+│   ├── train_unet.py          # 최종 U-Net 학습
+│   ├── evaluate.py            # 테스트 평가 및 결과 저장
+│   ├── config.json            # U-Net 모델 및 평가 설정
+│   └── outputs/               # U-Net 실험 결과
 ├── classical/
 │   ├── method.py              # 고전 기법 본체 (Lab·HSV 색 특징 + K-means + 모폴로지)
 │   ├── config.json            # 시드, K-means 설정, 검증 세트 탐색 범위
@@ -40,8 +44,12 @@ colonoscopy-polyp-segmentation/
 │   ├── evaluate_test.py       # best_params로 테스트 세트 평가, 처리 시간 측정
 │   └── outputs/               # 고전 기법 실험 결과(CSV, JSON)
 ├── analysis/
-│   ├── compare_methods.py     # 세 방법 비교: 검증 세트 실패 분석, 같은 기기 처리 시간
-│   └── outputs/               # 비교 결과(CSV, JSON)
+│   ├── compare_methods.py     # 세 방법 비교 및 처리 시간 측정
+│   ├── evaluate_cvc.py         # CVC-ClinicDB 외부 평가
+│   └── outputs/
+│       ├── timing_same_device_cpu.json  # 보고서 표 3의 Colab CPU 측정 기록
+│       ├── timing_same_device.json      # CPU와 Tesla T4를 사용한 별도 측정 기록
+│       └── cvc_summary.json             # CVC-ClinicDB 평가 결과
 └── DeepLabv3+/
     ├── config.py              # DeepLabv3+ 학습·평가 하이퍼파라미터 설정
     ├── model.py               # DeepLabv3+ 모델 생성, ImageNet 정규화, BCEDiceLoss
