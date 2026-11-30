@@ -48,7 +48,6 @@ colonoscopy-polyp-segmentation/
     ├── train.py               # 학습 루프, 체크포인트 저장, 검증 세트 임계값 튜닝
     ├── evaluate.py            # 테스트 세트 평가, 처리 시간 측정, 시각화, CVC-ClinicDB 평가
     ├── run_colab.py           # Colab/CLI 원클릭 학습·개선실험·평가 실행 스크립트
-    ├── Report_Editing.md      # 2팀 최종 보고서 취합 초안 (팀원별 수치 기입용)
     └── outputs/               # DeepLabv3+ 실험 결과(CSV, JSON, 성공/실패 PNG)
 ```
 
@@ -133,7 +132,7 @@ python -m analysis.compare_methods \
 
 - **테스트 세트 격리**: 하이퍼파라미터, 고전 기법 파라미터, 이진화 임계값, 체크포인트 선택은 모두 **검증 세트(`val`)**에서만 수행합니다.
 - **공통 모듈 사용**: 데이터 로딩(`dataset.py`), 지표 계산(`metrics.py`), 처리 시간 측정(`benchmark.py`)은 팀 공통 코드를 사용합니다.
-- **최종 보고서 취합**: 각 팀원은 본인 파트의 실험 결과를 `DeepLabv3+/Report_Editing.md`의 해당 공란에 기입한 뒤 PR로 공유합니다.
+
 
 ---
 
