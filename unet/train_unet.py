@@ -1,6 +1,6 @@
 import json
 import random
-import sys
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -9,10 +9,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
 
-if "/content" not in sys.path:
-    sys.path.insert(0, "/content")
-
-from dataset import KvasirDataset
+from dataset import DEFAULT_SPLITS, KvasirDataset
 from metrics import score_masks
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -28,7 +25,7 @@ def set_seed(seed: int = 42) -> None:
 
 
 class TorchKvasirDataset(Dataset):
-    def __init__(self, dataset_dir, split, csv_path="/content/splits.csv", augment=False):
+    def __init__(self, dataset_dir, split, csv_path=DEFAULT_SPLITS, augment=False):
         self.base = KvasirDataset(dataset_dir, split, csv_path=csv_path, augment=augment)
 
     def __len__(self) -> int:
@@ -115,9 +112,9 @@ def evaluate_split(model, loader, device, criterion=None, threshold=0.5, use_amp
 
 
 def run_training(
-    dataset_dir="/content/drive/MyDrive/Kvasir-SEG",
-    csv_path="/content/splits.csv",
-    save_dir="/content/drive/MyDrive/cv_project/checkpoints",
+    dataset_dir,
+    csv_path=DEFAULT_SPLITS,
+    save_dir=Path("unet/checkpoints"),
     batch_size=16,
     epochs=30,
     lr=1e-4,
@@ -234,3 +231,20 @@ def run_training(
     }
     history_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     return summary
+
+def main():
+    parser = argparse.ArgumentParser(description="U-Net 학습")
+    parser.add_argument("--data-root", required=True, type=Path)
+    parser.add_argument("--splits", default=DEFAULT_SPLITS, type=Path)
+    parser.add_argument("--checkpoint-dir", required=True, type=Path)
+    args = parser.parse_args()
+
+    run_training(
+        dataset_dir=args.data_root,
+        csv_path=args.splits,
+        save_dir=args.checkpoint_dir,
+    )
+
+
+if __name__ == "__main__":
+    main()

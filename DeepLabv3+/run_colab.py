@@ -9,27 +9,34 @@ import torch
 
 
 def parse_args():
-    """Colab/CLI 환경에 맞게 경로와 하이퍼파라미터를 인자로 받습니다."""
-    parser = argparse.ArgumentParser(description="DeepLabv3+ 학습·평가 원클릭 실행 스크립트")
+    """Colab/CLI에서 경로와 학습 설정을 받습니다."""
+    parser = argparse.ArgumentParser(description="DeepLabv3+ 학습·평가")
+
     parser.add_argument(
         "--project-root",
         type=Path,
         default=Path(__file__).resolve().parent.parent,
-        help="main, DeepLabv3+, Kvasir-SEG 폴더가 있는 프로젝트 루트 경로",
+        help="프로젝트 루트 경로. 생략하면 이 스크립트가 있는 저장소 루트를 사용합니다.",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        default=None,
+        help="Kvasir-SEG 경로. 생략하면 프로젝트 루트의 Kvasir-SEG를 사용합니다.",
     )
     parser.add_argument("--epochs", type=int, default=30, help="학습 에폭 수")
-    parser.add_argument("--batch-size", type=int, default=16, help="배치 크기 (BatchNorm 때문에 2 이상)")
+    parser.add_argument("--batch-size", type=int, default=16, help="배치 크기")
     parser.add_argument("--lr", type=float, default=1e-4, help="초기 학습률")
     parser.add_argument(
         "--cvc-dir",
         type=Path,
         default=None,
-        help="외부 평가용 CVC-ClinicDB 폴더 경로 (미지정 시 PROJECT_ROOT/CVC-ClinicDB 확인)",
+        help="외부 평가용 CVC-ClinicDB 경로",
     )
     parser.add_argument(
         "--skip-improved",
         action="store_true",
-        help="개선 실험(BCE+Dice)을 건너뛰고 1차 베이스라인만 실행",
+        help="기본 BCE 실험만 실행",
     )
     return parser.parse_args()
 
@@ -117,9 +124,16 @@ def _run_experiment(
 def main():
     args = parse_args()
     project_root = args.project_root.resolve()
-    main_dir = project_root / "main"
+    main_dir = project_root
+    if not (main_dir / "splits.csv").is_file():
+        main_dir = project_root / "main"
+
     deeplab_dir = project_root / "DeepLabv3+"
-    dataset_dir = project_root / "Kvasir-SEG"
+    dataset_dir = (
+        args.data_root.resolve()
+        if args.data_root is not None
+        else project_root / "Kvasir-SEG"
+    )
     output_root = deeplab_dir / "outputs"
 
     # DeepLabv3+ 내부 모듈과 main 공통 모듈을 import 경로에 추가

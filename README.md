@@ -29,7 +29,11 @@ colonoscopy-polyp-segmentation/
 ├── dataset.py                 # 256×256 리사이즈 및 RGB/이진 마스크 로더
 ├── metrics.py                 # 이미지별 IoU·Dice 및 산술 평균 계산
 ├── benchmark.py               # 예열 후 이미지당 평균 처리 시간(ms) 측정
-├── train_unet.py              # U-Net (ResNet-34) 학습 및 평가 스크립트
+├── unet/
+│   ├── train_unet.py          # 최종 U-Net 학습
+│   ├── evaluate.py            # 테스트 평가 및 결과 저장
+│   ├── config.json            # U-Net 모델 및 평가 설정
+│   └── outputs/               # U-Net 실험 결과
 ├── classical/
 │   ├── method.py              # 고전 기법 본체 (Lab·HSV 색 특징 + K-means + 모폴로지)
 │   ├── config.json            # 시드, K-means 설정, 검증 세트 탐색 범위
@@ -40,8 +44,12 @@ colonoscopy-polyp-segmentation/
 │   ├── evaluate_test.py       # best_params로 테스트 세트 평가, 처리 시간 측정
 │   └── outputs/               # 고전 기법 실험 결과(CSV, JSON)
 ├── analysis/
-│   ├── compare_methods.py     # 세 방법 비교: 검증 세트 실패 분석, 같은 기기 처리 시간
-│   └── outputs/               # 비교 결과(CSV, JSON)
+│   ├── compare_methods.py     # 세 방법 비교 및 처리 시간 측정
+│   ├── evaluate_cvc.py         # CVC-ClinicDB 외부 평가
+│   └── outputs/
+│       ├── timing_same_device_cpu.json  # 보고서 표 3의 Colab CPU 측정 기록
+│       ├── timing_same_device.json      # CPU와 Tesla T4를 사용한 별도 측정 기록
+│       └── cvc_summary.json             # CVC-ClinicDB 평가 결과
 └── DeepLabv3+/
     ├── config.py              # DeepLabv3+ 학습·평가 하이퍼파라미터 설정
     ├── model.py               # DeepLabv3+ 모델 생성, ImageNet 정규화, BCEDiceLoss
@@ -74,23 +82,36 @@ colonoscopy-polyp-segmentation/
 pip install torch torchvision opencv-python numpy pandas matplotlib segmentation-models-pytorch
 ```
 
-### 4.2 DeepLabv3+ 학습 및 평가 (Google Colab / CLI)
-`run_colab.py`는 베이스라인(`BCEWithLogitsLoss`)과 개선 실험(`BCEDiceLoss`)을 순차 실행하고, 검증 세트(`val`)에서 최적 임계값을 찾은 뒤 테스트 세트(150장) 평가·벤치마크·시각화를 자동 저장합니다.
+### 4.2 DeepLabv3+ 학습 및 평가
+
+저장소 루트에서 실행합니다. `--data-root`에는 Kvasir-SEG를 압축 해제한 폴더 경로를 넣습니다.
 
 ```bash
-python DeepLabv3+/run_colab.py \
-  --project-root "/경로/프로젝트_루트" \
+python "DeepLabv3+/run_colab.py" \
+  --data-root "/경로/Kvasir-SEG" \
   --epochs 30 \
   --batch-size 16
 ```
 
-- 빠른 동작 확인: `--epochs 2 --skip-improved` 옵션 사용
-- 외부 데이터셋 평가 포함: `--cvc-dir "/경로/CVC-ClinicDB"` 옵션 추가
-- 결과 저장 위치: `DeepLabv3+/outputs/` (`deeplabv3plus_comparison.csv`, `test_summary.json`, `success_cases.png`, `failure_cases.png`)
+기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 결과는 `DeepLabv3+/outputs/`에 저장합니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
 
 ### 4.3 U-Net 학습 및 평가
+
+저장소 루트에서 실행합니다. 기본 설정은 배치 크기 16, 30에폭이며, 저장소 루트의 `splits.csv`를 사용합니다.
+
 ```bash
-python train_unet.py
+python -m unet.train_unet \
+  --data-root "/경로/Kvasir-SEG" \
+  --checkpoint-dir "/경로/실험결과/unet"
+```
+
+학습으로 저장한 가중치나 기존 최종 가중치로 테스트 세트를 평가할 수 있습니다.
+
+```bash
+python -m unet.evaluate \
+  --data-root "/경로/Kvasir-SEG" \
+  --checkpoint "/경로/실험결과/unet/unet_resnet34_bce_dice_best.pth" \
+  --out-dir "/경로/실험결과/unet/evaluation"
 ```
 
 ### 4.4 고전 기법 튜닝 및 평가
@@ -111,19 +132,26 @@ python -m classical.evaluate_test --data-root "/경로/Kvasir-SEG"
 - 세 스크립트는 `classical/config.json`(`--config`로 변경 가능)을 함께 읽고, `--data-root`·`--output-dir`로 경로만 덮어씁니다. 실제로 쓴 설정은 결과 폴더의 `config_used.json`에 저장됩니다.
 - 다른 코드에서 쓰려면 `from classical.method import ClassicalParams, predict_mask`로 불러와, 256×256 RGB 이미지를 넣으면 0/1 `uint8` 마스크를 받습니다.
 
-### 4.5 세 방법 비교 (실패 분석, 같은 기기 처리 시간)
-고전 기법(개선 전·후), U-Net, DeepLabv3+를 같은 런타임에서 비교합니다. 학습된 가중치가 필요하며, 처리 시간을 같은 기기에서 재기 위해 GPU가 있는 Colab에서 실행합니다.
+### 4.5 세 방법 비교 및 CPU 처리 시간 측정
+
+최종 보고서 표 3은 Colab CPU에서 고전 기법 개선판, U-Net, DeepLabv3+ 개선판을 비교한 결과입니다. Kvasir-SEG 테스트 150장을 대상으로 각 방법을 5회 예열한 뒤 한 장씩 처리 시간을 측정했습니다. 보고서에 사용한 기록은 [timing_same_device_cpu.json](analysis/outputs/timing_same_device_cpu.json)에서 확인할 수 있습니다.
+
+같은 조건으로 다시 측정하려면 Colab에서 저장소 루트로 이동한 뒤 실행합니다. 데이터셋과 가중치 경로는 실제 위치에 맞게 바꿉니다.
 
 ```bash
 python -m analysis.compare_methods \
   --data-root "/경로/Kvasir-SEG" \
   --unet-ckpt "/경로/unet_resnet34_bce_dice_best.pth" \
-  --deeplab-ckpt "/경로/improved_bce_dice/best_model.pth"
+  --deeplab-ckpt "/경로/improved_bce_dice/best_model.pth" \
+  --device cpu \
+  --warmup 5 \
+  --output-dir "/tmp/polyp-benchmark-cpu" \
+  --timing-name timing_same_device_cpu.json
 ```
 
-- 검증 세트: 방법별 사진별 점수(`val_per_image_scores.csv`)와 고전 기법의 실패 유형·용종 크기별 평균 Dice(`failure_summary.json`)를 저장합니다. 실패 분석은 검증 세트로만 합니다.
-- 테스트 세트: 같은 기기에서 방법별 IoU·Dice·이미지당 처리 시간(`timing_same_device.json`)을 저장합니다. 고전 기법은 CPU, 딥러닝 모델은 GPU에서 측정합니다.
-- 임계값은 U-Net 0.5, DeepLabv3+는 `DeepLabv3+/outputs/improved_bce_dice/test_summary.json`의 값(0.4)을 그대로 씁니다. 결과는 `analysis/outputs/`에 저장됩니다.
+- 검증 세트에서 방법별 이미지 점수(`val_per_image_scores.csv`)와 실패 유형·용종 크기별 요약(`failure_summary.json`)을 저장합니다.
+- 테스트 세트에서 평균 IoU·Dice와 이미지당 처리 시간을 측정합니다. 이진화 임계값은 U-Net `0.50`, DeepLabv3+ 개선판 `0.40`을 사용합니다.
+- 재측정 결과는 `/tmp/polyp-benchmark-cpu/`에 저장됩니다. [timing_same_device.json](analysis/outputs/timing_same_device.json)은 고전 기법을 CPU에서, 딥러닝 모델을 Tesla T4에서 실행한 별도 측정 기록입니다.
 - CVC-ClinicDB 외부 평가: `Original/`, `Ground Truth/` 폴더가 있는 CVC-ClinicDB(612장)에 같은 방법을 재학습·재튜닝 없이 적용합니다. `python -m analysis.evaluate_cvc --cvc-root "/경로/CVC-ClinicDB" --unet-ckpt ... --deeplab-ckpt ...` → `analysis/outputs/cvc_summary.json`
 
 ---
