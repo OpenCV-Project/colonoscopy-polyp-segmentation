@@ -75,23 +75,36 @@ colonoscopy-polyp-segmentation/
 pip install torch torchvision opencv-python numpy pandas matplotlib segmentation-models-pytorch
 ```
 
-### 4.2 DeepLabv3+ 학습 및 평가 (Google Colab / CLI)
-`run_colab.py`는 베이스라인(`BCEWithLogitsLoss`)과 개선 실험(`BCEDiceLoss`)을 순차 실행하고, 검증 세트(`val`)에서 최적 임계값을 찾은 뒤 테스트 세트(150장) 평가·벤치마크·시각화를 자동 저장합니다.
+### 4.2 DeepLabv3+ 학습 및 평가
+
+저장소 루트에서 실행합니다. `--data-root`에는 Kvasir-SEG를 압축 해제한 폴더 경로를 넣습니다.
 
 ```bash
-python DeepLabv3+/run_colab.py \
-  --project-root "/경로/프로젝트_루트" \
+python "DeepLabv3+/run_colab.py" \
+  --data-root "/경로/Kvasir-SEG" \
   --epochs 30 \
   --batch-size 16
 ```
 
-- 빠른 동작 확인: `--epochs 2 --skip-improved` 옵션 사용
-- 외부 데이터셋 평가 포함: `--cvc-dir "/경로/CVC-ClinicDB"` 옵션 추가
-- 결과 저장 위치: `DeepLabv3+/outputs/` (`deeplabv3plus_comparison.csv`, `test_summary.json`, `success_cases.png`, `failure_cases.png`)
+기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 결과는 `DeepLabv3+/outputs/`에 저장합니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
 
 ### 4.3 U-Net 학습 및 평가
+
+저장소 루트에서 실행합니다. 기본 설정은 배치 크기 16, 30에폭이며, 저장소 루트의 `splits.csv`를 사용합니다.
+
 ```bash
-python train_unet.py
+python -m unet.train_unet \
+  --data-root "/경로/Kvasir-SEG" \
+  --checkpoint-dir "/경로/실험결과/unet"
+```
+
+학습으로 저장한 가중치나 기존 최종 가중치로 테스트 세트를 평가할 수 있습니다.
+
+```bash
+python -m unet.evaluate \
+  --data-root "/경로/Kvasir-SEG" \
+  --checkpoint "/경로/실험결과/unet/unet_resnet34_bce_dice_best.pth" \
+  --out-dir "/경로/실험결과/unet/evaluation"
 ```
 
 ### 4.4 고전 기법 튜닝 및 평가
