@@ -125,19 +125,26 @@ python -m classical.evaluate_test --data-root "/경로/Kvasir-SEG"
 - 세 스크립트는 `classical/config.json`(`--config`로 변경 가능)을 함께 읽고, `--data-root`·`--output-dir`로 경로만 덮어씁니다. 실제로 쓴 설정은 결과 폴더의 `config_used.json`에 저장됩니다.
 - 다른 코드에서 쓰려면 `from classical.method import ClassicalParams, predict_mask`로 불러와, 256×256 RGB 이미지를 넣으면 0/1 `uint8` 마스크를 받습니다.
 
-### 4.5 세 방법 비교 (실패 분석, 같은 기기 처리 시간)
-고전 기법(개선 전·후), U-Net, DeepLabv3+를 같은 런타임에서 비교합니다. 학습된 가중치가 필요하며, 처리 시간을 같은 기기에서 재기 위해 GPU가 있는 Colab에서 실행합니다.
+### 4.5 세 방법 비교 및 CPU 처리 시간 측정
+
+최종 보고서 표 3은 Colab CPU에서 고전 기법 개선판, U-Net, DeepLabv3+ 개선판을 비교한 결과입니다. Kvasir-SEG 테스트 150장을 대상으로 각 방법을 5회 예열한 뒤 한 장씩 처리 시간을 측정했습니다. 보고서에 사용한 기록은 [timing_same_device_cpu.json](analysis/outputs/timing_same_device_cpu.json)에서 확인할 수 있습니다.
+
+같은 조건으로 다시 측정하려면 Colab에서 저장소 루트로 이동한 뒤 실행합니다. 데이터셋과 가중치 경로는 실제 위치에 맞게 바꿉니다.
 
 ```bash
 python -m analysis.compare_methods \
   --data-root "/경로/Kvasir-SEG" \
   --unet-ckpt "/경로/unet_resnet34_bce_dice_best.pth" \
-  --deeplab-ckpt "/경로/improved_bce_dice/best_model.pth"
+  --deeplab-ckpt "/경로/improved_bce_dice/best_model.pth" \
+  --device cpu \
+  --warmup 5 \
+  --output-dir "/tmp/polyp-benchmark-cpu" \
+  --timing-name timing_same_device_cpu.json
 ```
 
-- 검증 세트: 방법별 사진별 점수(`val_per_image_scores.csv`)와 고전 기법의 실패 유형·용종 크기별 평균 Dice(`failure_summary.json`)를 저장합니다. 실패 분석은 검증 세트로만 합니다.
-- 테스트 세트: 같은 기기에서 방법별 IoU·Dice·이미지당 처리 시간(`timing_same_device.json`)을 저장합니다. 고전 기법은 CPU, 딥러닝 모델은 GPU에서 측정합니다.
-- 임계값은 U-Net 0.5, DeepLabv3+는 `DeepLabv3+/outputs/improved_bce_dice/test_summary.json`의 값(0.4)을 그대로 씁니다. 결과는 `analysis/outputs/`에 저장됩니다.
+- 검증 세트에서 방법별 이미지 점수(`val_per_image_scores.csv`)와 실패 유형·용종 크기별 요약(`failure_summary.json`)을 저장합니다.
+- 테스트 세트에서 평균 IoU·Dice와 이미지당 처리 시간을 측정합니다. 이진화 임계값은 U-Net `0.50`, DeepLabv3+ 개선판 `0.40`을 사용합니다.
+- 재측정 결과는 `/tmp/polyp-benchmark-cpu/`에 저장됩니다. [timing_same_device.json](analysis/outputs/timing_same_device.json)은 고전 기법을 CPU에서, 딥러닝 모델을 Tesla T4에서 실행한 별도 측정 기록입니다.
 - CVC-ClinicDB 외부 평가: `Original/`, `Ground Truth/` 폴더가 있는 CVC-ClinicDB(612장)에 같은 방법을 재학습·재튜닝 없이 적용합니다. `python -m analysis.evaluate_cvc --cvc-root "/경로/CVC-ClinicDB" --unet-ckpt ... --deeplab-ckpt ...` → `analysis/outputs/cvc_summary.json`
 
 ---
