@@ -114,6 +114,7 @@ python -m unet.evaluate \
   --checkpoint "/경로/실험결과/unet/unet_resnet34_bce_dice_best.pth" \
   --out-dir "/경로/실험결과/unet/evaluation"
 ```
+최종 보고서의 U-Net 테스트 결과는 [최종 평가 요약](unet/outputs/unet_resnet34/test_summary.json)을 기준으로 하며, 평균 IoU는 `0.8317`, 평균 Dice는 `0.8944`입니다. 원본 학습 로그의 `0.8309`와 `0.8937`은 학습 직후 평가에서 기록한 값입니다.
 
 ### 4.4 고전 기법 튜닝 및 평가
 저장소 루트에서 모듈로 실행합니다. 학습이 없으므로 로컬 CPU에서 동작하며, OpenCV와 NumPy만 사용합니다.
