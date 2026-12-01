@@ -24,6 +24,12 @@ def parse_args():
         default=None,
         help="Kvasir-SEG 경로. 생략하면 프로젝트 루트의 Kvasir-SEG를 사용합니다.",
     )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="재학습 결과 저장 경로. 생략하면 저장소의 runs/deeplabv3plus를 사용합니다.",
+    )
     parser.add_argument("--epochs", type=int, default=30, help="학습 에폭 수")
     parser.add_argument("--batch-size", type=int, default=16, help="배치 크기")
     parser.add_argument("--lr", type=float, default=1e-4, help="초기 학습률")
@@ -134,7 +140,12 @@ def main():
         if args.data_root is not None
         else project_root / "Kvasir-SEG"
     )
-    output_root = deeplab_dir / "outputs"
+    output_root = (
+        args.output_dir or project_root / "runs" / "deeplabv3plus"
+    ).expanduser().resolve()
+
+    if output_root.is_relative_to((deeplab_dir / "outputs").resolve()):
+        raise SystemExit("제출용 결과 폴더입니다. --output-dir에 다른 경로를 지정하세요.")
 
     # DeepLabv3+ 내부 모듈과 main 공통 모듈을 import 경로에 추가
     for path in (str(deeplab_dir), str(main_dir)):
