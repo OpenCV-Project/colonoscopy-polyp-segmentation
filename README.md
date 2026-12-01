@@ -47,6 +47,8 @@ colonoscopy-polyp-segmentation/
 │   ├── compare_methods.py     # 세 방법 비교 및 처리 시간 측정
 │   ├── evaluate_cvc.py         # CVC-ClinicDB 외부 평가
 │   └── outputs/
+│       ├── val_per_image_scores.csv    # 검증 이미지별 분할 성능
+│       ├── failure_summary.json        # 실패 유형·용종 크기별 성능 요약
 │       ├── timing_same_device_cpu.json  # 보고서 표 3의 Colab CPU 측정 기록
 │       ├── timing_same_device.json      # CPU와 Tesla T4를 사용한 별도 측정 기록
 │       └── cvc_summary.json             # CVC-ClinicDB 평가 결과
@@ -71,8 +73,7 @@ colonoscopy-polyp-segmentation/
 2. **고정 분할 (`splits.csv`)**: 시드 `42`로 학습 700장 / 검증 150장 / 테스트 150장으로 분할되어 있으며, 모든 모델은 이 분할을 동일하게 사용합니다.
    - 이미지: `256×256` 리사이즈 (`cv2.INTER_AREA`), RGB 변환
    - 마스크: 밝기 `128` 이상 이진화(`0`/`1`), `256×256` 리사이즈 (`cv2.INTER_NEAREST`)
-3. **CVC-ClinicDB (확장 평가용)**: 외부 일반화 성능 비교 시 추가 학습·재튜닝 없이 그대로 적용합니다.
-
+3. **CVC-ClinicDB (확장 평가용)**: [공식 데이터셋 안내](https://pages.cvc.uab.es/CVC-Colon/index.php/databases/)에서 배포 정보를 확인합니다. 외부 평가에는 Kvasir-SEG에서 확정한 방법을 추가 학습이나 재튜닝 없이 적용합니다.
 ---
 
 ## 4. 실행 방법
@@ -90,10 +91,11 @@ pip install torch torchvision opencv-python numpy pandas matplotlib segmentation
 python "DeepLabv3+/run_colab.py" \
   --data-root "/경로/Kvasir-SEG" \
   --epochs 30 \
-  --batch-size 16
+  --batch-size 16 \
+  --output-dir "runs/deeplabv3plus"
 ```
 
-기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 결과는 `DeepLabv3+/outputs/`에 저장합니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
+기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 재학습 결과는 --output-dir에 저장합니다. 생략하면 저장소 루트의 runs/deeplabv3plus/를 사용합니다. 최종 보고서에 사용한 실험 결과는 DeepLabv3+/outputs/에서 확인할 수 있습니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
 
 ### 4.3 U-Net 학습 및 평가
 
@@ -113,6 +115,7 @@ python -m unet.evaluate \
   --checkpoint "/경로/실험결과/unet/unet_resnet34_bce_dice_best.pth" \
   --out-dir "/경로/실험결과/unet/evaluation"
 ```
+최종 보고서의 U-Net 테스트 결과는 [최종 평가 요약](unet/outputs/unet_resnet34/test_summary.json)을 기준으로 하며, 평균 IoU는 `0.8317`, 평균 Dice는 `0.8944`입니다. 원본 학습 로그의 `0.8309`와 `0.8937`은 학습 직후 평가에서 기록한 값입니다.
 
 ### 4.4 고전 기법 튜닝 및 평가
 저장소 루트에서 모듈로 실행합니다. 학습이 없으므로 로컬 CPU에서 동작하며, OpenCV와 NumPy만 사용합니다.
@@ -168,5 +171,6 @@ python -m analysis.compare_methods \
 
 - **Kvasir-SEG**: Jha, D., et al. "Kvasir-SEG: A Segmented Polyp Dataset." *MMM*, 2020.
 - **CVC-ClinicDB**: Bernal, J., et al. "WM-DOVA maps for accurate polyp highlighting in colonoscopy." *Computerized Medical Imaging and Graphics*, 2015.
+- **U-Net**: Ronneberger, O., Fischer, P., & Brox, T. [U-Net: Convolutional Networks for Biomedical Image Segmentation](https://arxiv.org/abs/1505.04597). *MICCAI*, 2015.
 - **DeepLabv3+**: Chen, L.-C., et al. "Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation." *ECCV*, 2018.
 - **segmentation_models_pytorch**: Iakubovskii, P. (2019), GitHub repository.

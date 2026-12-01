@@ -39,7 +39,7 @@ def save_training_curves(history_path, save_path):
     axes[1].plot(epochs, [h["val_dice"] for h in hist], label="Val Dice", color="tab:green", marker="o", markersize=3)
     axes[1].plot(epochs, [h["val_iou"] for h in hist], label="Val IoU", color="tab:orange", marker="s", markersize=3)
     axes[1].axvline(data["best_epoch"], color="gray", linestyle="--", alpha=0.7, label=f"Best Epoch ({data['best_epoch']})")
-    axes[1].set_title(f"Validation Metrics (Test Dice: {data['test_mean_dice']:.4f})")
+    axes[1].set_title(f"Validation Metrics (Best Val Dice: {data['best_val_dice']:.4f})")
     axes[1].set_xlabel("Epoch")
     axes[1].set_ylabel("Score")
     axes[1].set_ylim(0.4, 1.0)
