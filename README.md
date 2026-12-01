@@ -47,6 +47,8 @@ colonoscopy-polyp-segmentation/
 │   ├── compare_methods.py     # 세 방법 비교 및 처리 시간 측정
 │   ├── evaluate_cvc.py         # CVC-ClinicDB 외부 평가
 │   └── outputs/
+│       ├── val_per_image_scores.csv    # 검증 이미지별 분할 성능
+│       ├── failure_summary.json        # 실패 유형·용종 크기별 성능 요약
 │       ├── timing_same_device_cpu.json  # 보고서 표 3의 Colab CPU 측정 기록
 │       ├── timing_same_device.json      # CPU와 Tesla T4를 사용한 별도 측정 기록
 │       └── cvc_summary.json             # CVC-ClinicDB 평가 결과
@@ -71,8 +73,7 @@ colonoscopy-polyp-segmentation/
 2. **고정 분할 (`splits.csv`)**: 시드 `42`로 학습 700장 / 검증 150장 / 테스트 150장으로 분할되어 있으며, 모든 모델은 이 분할을 동일하게 사용합니다.
    - 이미지: `256×256` 리사이즈 (`cv2.INTER_AREA`), RGB 변환
    - 마스크: 밝기 `128` 이상 이진화(`0`/`1`), `256×256` 리사이즈 (`cv2.INTER_NEAREST`)
-3. **CVC-ClinicDB (확장 평가용)**: 외부 일반화 성능 비교 시 추가 학습·재튜닝 없이 그대로 적용합니다.
-
+3. **CVC-ClinicDB (확장 평가용)**: [공식 데이터셋 안내](https://pages.cvc.uab.es/CVC-Colon/index.php/databases/)에서 배포 정보를 확인합니다. 외부 평가에는 Kvasir-SEG에서 확정한 방법을 추가 학습이나 재튜닝 없이 적용합니다.
 ---
 
 ## 4. 실행 방법
@@ -170,5 +171,6 @@ python -m analysis.compare_methods \
 
 - **Kvasir-SEG**: Jha, D., et al. "Kvasir-SEG: A Segmented Polyp Dataset." *MMM*, 2020.
 - **CVC-ClinicDB**: Bernal, J., et al. "WM-DOVA maps for accurate polyp highlighting in colonoscopy." *Computerized Medical Imaging and Graphics*, 2015.
+- **U-Net**: Ronneberger, O., Fischer, P., & Brox, T. [U-Net: Convolutional Networks for Biomedical Image Segmentation](https://arxiv.org/abs/1505.04597). *MICCAI*, 2015.
 - **DeepLabv3+**: Chen, L.-C., et al. "Encoder-Decoder with Atrous Separable Convolution for Semantic Image Segmentation." *ECCV*, 2018.
 - **segmentation_models_pytorch**: Iakubovskii, P. (2019), GitHub repository.
