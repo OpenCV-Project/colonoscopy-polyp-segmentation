@@ -90,10 +90,11 @@ pip install torch torchvision opencv-python numpy pandas matplotlib segmentation
 python "DeepLabv3+/run_colab.py" \
   --data-root "/경로/Kvasir-SEG" \
   --epochs 30 \
-  --batch-size 16
+  --batch-size 16 \
+  --output-dir "runs/deeplabv3plus"
 ```
 
-기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 결과는 `DeepLabv3+/outputs/`에 저장합니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
+기본 BCE 실험과 개선 BCE+Dice 실험을 실행하고, 검증 세트에서 선택한 임계값으로 테스트 세트를 평가합니다. 재학습 결과는 --output-dir에 저장합니다. 생략하면 저장소 루트의 runs/deeplabv3plus/를 사용합니다. 최종 보고서에 사용한 실험 결과는 DeepLabv3+/outputs/에서 확인할 수 있습니다. CVC-ClinicDB 외부 평가도 실행하려면 `--cvc-dir "/경로/CVC-ClinicDB"`를 추가합니다.
 
 ### 4.3 U-Net 학습 및 평가
 
