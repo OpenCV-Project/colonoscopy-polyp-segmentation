@@ -93,6 +93,7 @@ def score_validation(dataset, methods):
     """검증 사진마다 방법별 IoU·Dice와 정밀도·재현율·면적 비율을 계산한다."""
     rows = []
     for (image_path, _), (image_rgb, target) in zip(dataset.samples, dataset):
+        target_pixels = np.count_nonzero(target)
         for name, (predict, _, _) in methods.items():
             prediction = predict(image_rgb)
             overlap = np.count_nonzero(prediction & target)
@@ -101,7 +102,7 @@ def score_validation(dataset, methods):
                 "method": name,
                 **score_mask(prediction, target),
                 "precision": overlap / max(np.count_nonzero(prediction), 1),
-                "recall": overlap / np.count_nonzero(target),
+                "recall": overlap / target_pixels if target_pixels else None,
                 "pred_area_ratio": prediction.mean(),
                 "gt_area_ratio": target.mean(),
             })
@@ -110,6 +111,8 @@ def score_validation(dataset, methods):
 
 def failure_type(row):
     """고전 기법 결과 한 행을 성공·놓침·과분할·기타로 나눈다."""
+    if row["gt_area_ratio"] == 0:
+        return "empty_target"
     if row["dice"] >= 0.7:
         return "success"
     if row["recall"] < 0.3:
@@ -120,6 +123,8 @@ def failure_type(row):
 
 
 def polyp_size(row):
+    if row["gt_area_ratio"] == 0:
+        return "empty_target"
     if row["gt_area_ratio"] < 0.05:
         return "small_under_5pct"
     if row["gt_area_ratio"] < 0.2:
